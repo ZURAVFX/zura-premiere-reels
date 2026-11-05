@@ -1,0 +1,36 @@
+{
+  "name": "zura-premiere-reels",
+  "version": "1.10.1",
+  "description": "Guided Premiere editing with clear YouTube, social cut-down and reel deliveries, optional candidate selections, exact captions and artist review before management.",
+  "author": {
+    "name": "Zura",
+    "url": "https://github.com/ZURAVFX"
+  },
+  "repository": "https://github.com/ZURAVFX/zura-premiere-reels",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Zura Premiere Reels",
+    "shortDescription": "Create polished local reels in Premiere Pro",
+    "longDescription": "Resolve the brief up front, choose candidates and variants, create clearly named review packages, and use artist sign-off before management review. Keep media local and exports editable in Premiere.",
+    "developerName": "Zura",
+    "category": "Creativity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Set up Zura Premiere Reels on this computer",
+      "Update Zura Premiere Reels and its bundled Premiere MCP",
+      "Create 20 vertical reels, 15\u201330 seconds each, from this local video"
+    ],
+    "brandColor": "#AFFF41"
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup-zura-premiere-reels/SKILL.md"
+    }
+  }
+}
