@@ -120,4 +120,8 @@ if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw "Current instal
 Require-Success "Installing the bundled Zura MCP and Premiere panel"
 Refresh-SessionPath
 if (-not (Get-Command zura-premiere-mcp.cmd -ErrorAction SilentlyContinue)) { throw "Setup returned success but the MCP command is not available on PATH." }
+if (@($plugins.installed | Where-Object { $_.pluginId -eq "zura-premiere-reels@oa-motion-software" }).Count -gt 0) {
+  & $codex.Source plugin remove zura-premiere-reels@oa-motion-software
+  Require-Success "Removing the retired OA Reels plugin after public setup succeeded"
+}
 Write-Host "Zura setup is complete. No application was restarted automatically. Follow the installer's specific restart instructions."

@@ -69,12 +69,12 @@ Ask Codex:
 
 Or invoke `$update-zura-premiere-reels`. The [update skill](plugin/skills/update-zura-premiere-reels/SKILL.md) refreshes the public plugin, verifies the source commit and cached files, then installs the pinned MCP and panel. It does not require GitHub sign-in. Updates run when requested, with no scheduled background updater.
 
-This public channel is `zura-premiere-reels@zura-vfx-reels`. Existing OA Motion installations use a separate channel. Keep one Reels channel enabled; do not run both copies together.
+This is the current Reels channel: `zura-premiere-reels@zura-vfx-reels`. The private OA release has been retired. Public setup and updates remove `zura-premiere-reels@oa-motion-software` only after the public replacement succeeds, preserving other plugins and marketplaces. To migrate an existing OA installation, use the install prompt above. No access to the old repository is needed.
 
 ## Release details
 
-- Plugin: **1.10.1**.
-- Bundled [Zura Premiere MCP](https://github.com/ZURAVFX/zura-premiere-mcp): **1.28.0**.
+- Plugin: **1.10.2**.
+- Bundled [Zura Premiere MCP](https://github.com/ZURAVFX/zura-premiere-mcp): **1.28.1**.
 - The pinned source commit, archive size and SHA-256 are recorded in the [bundle manifest](plugin/assets/zura-premiere-mcp-source.manifest.json).
 - The plugin metadata declares the MIT licence. The bundled MCP carries its own licence and upstream notices inside its archive.
 

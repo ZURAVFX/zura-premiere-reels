@@ -137,7 +137,7 @@ test("reads the macOS runtime independently of Windows environment variables", a
   assert.deepEqual(await readInstalledRuntime("darwin", f.root, undefined), f.runtime);
 });
 
-function bootstrapFixture({ signedOut = false, denied = false, unsupported = false, configured = true, installed = true } = {}) {
+function bootstrapFixture({ signedOut = false, denied = false, unsupported = false, configured = true, installed = true, legacy = false, setupFails = false } = {}) {
   const calls = [];
   let supportChecks = 0;
   const run = (command, args, options) => {
@@ -148,7 +148,11 @@ function bootstrapFixture({ signedOut = false, denied = false, unsupported = fal
       if (unsupported && supportChecks++ === 0) return { status: 2 };
       return { status: 0, stdout: JSON.stringify({ marketplaces: configured ? [{ name: "zura-vfx-reels" }] : [] }) };
     }
-    if (command === "codex" && args.join(" ") === "plugin list --json") return { status: 0, stdout: JSON.stringify({ installed: installed ? [{ pluginId: "zura-premiere-reels@zura-vfx-reels", enabled: true, source: { path: "/Users/Editor Mac/Plugin" } }, { pluginId: "other@another", enabled: true }] : [] }) };
+    if (command === "codex" && args.join(" ") === "plugin list --json") return { status: 0, stdout: JSON.stringify({ installed: [
+      ...(installed ? [{ pluginId: "zura-premiere-reels@zura-vfx-reels", enabled: true, source: { path: "/Users/Editor Mac/Plugin" } }, { pluginId: "other@another", enabled: true }] : []),
+      ...(legacy ? [{ pluginId: "zura-premiere-reels@oa-motion-software", enabled: true }] : []),
+    ] }) };
+    if (command === "/bin/bash" && setupFails) return { status: 1 };
     if (args[0] === "add" || args.join(" ").startsWith("plugin add")) installed = true;
     return { status: 0, stdout: "{}" };
   };
@@ -180,4 +184,13 @@ test("unreachable public repository stops before marketplace changes", () => {
   const f = bootstrapFixture({ denied: true });
   assert.throws(() => bootstrapMac({ platform: "darwin", run: f.run }), /Cannot reach the public Zura Premiere Reels repository/);
   assert.equal(f.calls.some(call => call.args.includes("upgrade") || call.args.includes("remove")), false);
+});
+test("Mac migration removes the retired Reels plugin only after successful public setup", () => {
+  const f = bootstrapFixture({ legacy: true });
+  bootstrapMac({ platform: "darwin", run: f.run });
+  assert.deepEqual(f.calls.at(-1).args, ["plugin", "remove", "zura-premiere-reels@oa-motion-software"]);
+  assert.equal(f.calls.at(-2).command, "/bin/bash");
+  const failed = bootstrapFixture({ legacy: true, setupFails: true });
+  assert.throws(() => bootstrapMac({ platform: "darwin", run: failed.run }), /failed/);
+  assert.equal(failed.calls.some(c => c.args.join(" ") === "plugin remove zura-premiere-reels@oa-motion-software"), false);
 });

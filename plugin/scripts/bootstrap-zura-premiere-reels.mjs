@@ -37,6 +37,9 @@ export function bootstrapMac({ platform = process.platform, home = homedir(), ru
   if (installed.length !== 1 || !installed[0].source?.path) throw new Error("Expected exactly one enabled installed Zura plugin.");
   console.log("[4/4] Running the current installed plugin's verified bundled-source setup...");
   checked("/bin/bash", [join(installed[0].source.path, "scripts", "setup-zura-premiere-reels.sh")]);
+  if (plugins.installed?.some(item => item.pluginId === "zura-premiere-reels@oa-motion-software")) {
+    checked("codex", ["plugin", "remove", "zura-premiere-reels@oa-motion-software"]);
+  }
   console.log("Zura setup completed. No application was restarted automatically. Open a new Codex chat; restart Premiere only if it was already open.");
 }
 

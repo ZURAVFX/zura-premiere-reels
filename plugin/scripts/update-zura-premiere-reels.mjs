@@ -51,6 +51,10 @@ export async function updatePlugin({ run = commandRunner, env = process.env, cod
   if (call('git', ['-C', root, 'status', '--porcelain', '--', '.'], true)) throw new Error('The current plugin source has local modifications. Preserve and inspect them before updating.');
   const verified = await install({ plugin, root, codexHome, run });
   if (remoteHead() !== actualCommit) throw new Error('Public main changed during setup. The installed build is verified, but is no longer latest; rerun the update once.');
+  if (before.installed?.some(p => p.pluginId === 'zura-premiere-reels@oa-motion-software')) {
+    call('codex', ['plugin', 'remove', 'zura-premiere-reels@oa-motion-software']);
+    console.log('Removed the retired OA Reels plugin after verifying the public replacement. Other OA plugins and marketplaces were preserved.');
+  }
   const receipt = { checkedAt: new Date().toISOString(), repository, sourceCommit: actualCommit, pluginVersion: plugin.version, ...verified };
   await record(codexHome, receipt);
   console.log(JSON.stringify(receipt, null, 2));

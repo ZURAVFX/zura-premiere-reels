@@ -49,8 +49,8 @@ The editing skill bundles command-driven local Parakeet transcription and script
    $pluginList = (& $codex.Source plugin list --json | ConvertFrom-Json)
    if ($LASTEXITCODE -ne 0) { throw "Could not read the installed Codex plugin list." }
    $installed = @($pluginList.installed | Where-Object { $_.name -eq "zura-premiere-reels" -and $_.enabled })
-   $oaPlugin = @($installed | Where-Object { $_.marketplaceName -eq "zura-vfx-reels" })
-   if ($oaPlugin.Count -eq 1) { $plugin = $oaPlugin[0] }
+   $publicPlugin = @($installed | Where-Object { $_.marketplaceName -eq "zura-vfx-reels" })
+   if ($publicPlugin.Count -eq 1) { $plugin = $publicPlugin[0] }
    elseif ($installed.Count -eq 1) { $plugin = $installed[0] }
    else { throw "Enable one installed Zura Premiere Reels plugin before running setup." }
    $setup = Join-Path $plugin.source.path "scripts\setup-zura-premiere-reels.ps1"
@@ -64,3 +64,5 @@ The editing skill bundles command-driven local Parakeet transcription and script
 4. Do not restart Premiere or Codex automatically. Tell the user if Premiere must be restarted to load the panel and if Codex must be restarted because Node.js was installed during setup. Do not ask them to repeat the installation.
 
 If PowerShell or Windows raises a security prompt, stop and ask the user to resolve it directly. Do not click through security prompts. If setup fails, report the failing step and exact error, then stop rather than installing the upstream package.
+
+The OA Reels channel is retired. Use only this public repository for setup and updates. Public bootstraps and the complete updater remove the known retired Reels plugin after successful public setup; they preserve other OA plugins and marketplaces. Never run an updater from the retired channel.

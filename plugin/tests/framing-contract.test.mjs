@@ -13,8 +13,8 @@ test('release bundles the verified source and preserves the compact reels route'
  assert.equal(zip.length,manifest.bundled_source_bytes);
  assert.equal(manifest.source_repository,'https://github.com/ZURAVFX/zura-premiere-mcp');
  assert.match(manifest.source_commit,/^[a-f0-9]{40}$/);
- assert.equal(manifest.source_package_version,'1.28.0');
- assert.equal(JSON.parse(await read('.codex-plugin/plugin.json')).version,'1.10.1');
+ assert.equal(manifest.source_package_version,'1.28.1');
+ assert.equal(JSON.parse(await read('.codex-plugin/plugin.json')).version,'1.10.2');
  const config=JSON.parse(await read('.mcp.json'));
  assert.equal(config.mcpServers['zura-premiere-mcp'].env.PREMIERE_MCP_TOOL_PACKS,'reels');
 });

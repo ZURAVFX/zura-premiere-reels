@@ -1,20 +1,26 @@
 # Public release validation
 
-Zura Premiere Reels 1.10.1, 5 November 2026.
+Zura Premiere Reels 1.10.2, 5 November 2026.
 
-This release makes the Reels plugin available from its own public repository and marketplace. Windows and macOS bootstraps and the complete-plugin updater use public Git access. GitHub CLI, GitHub authentication and OA Motion repository membership are no longer prerequisites for this channel.
+This release retires the OA Reels channel and uses the public ZURAVFX repositories for installation, updates and the bundled MCP.
 
 ## Checks performed
 
-- Node plugin test suite: 37 passed, one skipped, no failures. Includes updater failure handling, source/cache verification, macOS orchestration, bundle integrity, caption/movie validation and real FFmpeg export checks.
-- Public updater and macOS bootstrap tests exercise installation without any GitHub CLI calls. Network failures stop before marketplace mutations.
-- The real Codex CLI accepted the standalone marketplace and installed plugin 1.10.1 in an isolated workspace configuration without GitHub authentication. The user's normal plugin installation was not changed.
-- Windows PowerShell scripts passed parser checks. Bash setup entrypoints passed syntax checks.
-- All 457 files in the bundled MCP archive match the pinned public source commit, allowing only CRLF/LF differences in 16 files. The original archive SHA-256 and byte count remain unchanged.
-- The public plugin was checked for common embedded credential patterns. Internal template drive paths and client reference review history were removed; no client media is included.
+- Complete MCP `npm run check`: 297 test files passed, 5,402 tests passed and seven skipped, including public-channel preference and legacy migration routing.
+- Complete Reels Node suite: 41 passed, one optional real-CLI test skipped, no failures. Includes successful migration, failed setup, changing releases and failed legacy removal.
+- Windows PowerShell entrypoints passed parser checks. macOS setup and migration orchestration passed simulated-command tests.
+- All 457 bundled MCP files match the pinned public source commit, allowing only CRLF/LF differences. The archive contains no paths to the retired private plugins repository.
+- Anonymous HTTP checks confirmed public repository files and the public release endpoint are accessible without GitHub authentication.
+- The real Codex CLI accepted the retired marketplace with an empty plugin catalogue, confirming that it no longer advertises Reels.
+
+## Distribution changes
+
+The MCP source updater prefers the public Reels channel. When only the retired OA channel is installed, it resolves and verifies a clean public Reels checkout and invokes that public updater. It never executes a cached private updater. Standalone MCP users retain their separate public source installation route.
+
+Windows/macOS bootstraps and the complete public updater remove only `zura-premiere-reels@oa-motion-software`, after successful public setup. A failed public setup preserves the legacy plugin. Other plugins and marketplaces are preserved.
 
 ## Limits
 
-The optional real-CLI MCP registration test is skipped unless explicitly enabled. This release did not run the native installers against a live Premiere installation or perform a new Windows/macOS editing benchmark. macOS orchestration tests run with simulated host commands. Existing bundled MCP host-validation notes describe their own scope.
+Automated checks establish updater and package behaviour. They do not establish live Premiere editing, playback or render quality. macOS orchestration was simulated on Windows; no new live macOS or Premiere benchmark is claimed.
 
-The public release retains MCP 1.28.0 from commit `b8f63b9bd6d541f84e1d6c5d902a3b2130011e53`, with archive SHA-256 `e800fe52b798e2b54ae575ec96b29eb385de445ecf335d0dfad8211f1c629a7d` (2,219,610 bytes).
+Bundled MCP: **1.28.1**, public source commit `e3775e5ddb03dd30501fc27e7bbbb334591e8d3e`. Archive SHA-256: `b5b521def1b73a5c96dd996b38ca11cb6e5db3ead80f16292930d7ce5cf638c1`; 2,219,080 bytes.
