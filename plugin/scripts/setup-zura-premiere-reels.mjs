@@ -41,7 +41,7 @@ export async function setupPlugin({ platform = process.platform, pluginRoot = ro
   await access(installer);
   runChecked(run, "/bin/bash", [installer, "--plugin-managed"], { stdio: "inherit", env: { ...process.env, HOME: home } });
   await configure({ pluginRoot, runtime: await readRuntime("darwin", home) });
-  console.log("Codex's effective Zura MCP registration is verified with absolute runtime paths. No manual registration is needed; open a new Codex chat. Restart Premiere only if it was already open.");
+  console.log("Codex's shared Premiere-owned endpoint is verified. Open Premiere, then open a new Codex chat. Restart Premiere if it was already open.");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

@@ -1,6 +1,6 @@
 {
   "name": "zura-premiere-reels",
-  "version": "1.10.2",
+  "version": "1.10.3",
   "description": "Guided Premiere editing with clear YouTube, social cut-down and reel deliveries, optional candidate selections, exact captions and artist review before management.",
   "author": {
     "name": "Zura",
@@ -9,7 +9,6 @@
   "repository": "https://github.com/ZURAVFX/zura-premiere-reels",
   "license": "MIT",
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Zura Premiere Reels",
     "shortDescription": "Create polished local reels in Premiere Pro",

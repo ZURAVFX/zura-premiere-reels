@@ -1,23 +1,12 @@
 import assert from "node:assert/strict";
-import { dirname, join, isAbsolute } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
-import { spawnSync } from "node:child_process";
-import { readInstalledRuntime } from "../scripts/configure-plugin-mcp.mjs";
+import { configurePluginMcp, readInstalledRuntime } from "../scripts/configure-plugin-mcp.mjs";
 
 const win = process.platform === "win32";
-const command = win ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe") : "codex";
-const args = win ? ["-NoProfile", "-NonInteractive", "-Command", "& (Get-Command codex.cmd -ErrorAction Stop).Source mcp list --json; exit $LASTEXITCODE"] : ["mcp", "list", "--json"];
-const listed = spawnSync(command, args, { encoding: "utf8", timeout: 45000, windowsHide: true });
-assert.equal(listed.status, 0, listed.stderr);
-const servers = JSON.parse(listed.stdout).filter(server => server.name === "zura-premiere-mcp");
-assert.equal(servers.length, 1);
-assert.equal(servers[0].enabled, true);
-const config = servers[0].transport;
 const runtime = await readInstalledRuntime();
-assert.ok(isAbsolute(config.command));
-assert.deepEqual(config.args, [runtime.entrypoint]);
-assert.equal(config.env.PREMIERE_MCP_TOOL_PACKS, "reels");
+await configurePluginMcp({ pluginRoot: fileURLToPath(new URL("..", import.meta.url)), runtime });
 const sourceRoot = dirname(dirname(runtime.entrypoint));
 const require = createRequire(join(sourceRoot, "package.json"));
 const { Client } = await import(pathToFileURL(require.resolve("@modelcontextprotocol/client")).href);
@@ -25,7 +14,7 @@ const { StdioClientTransport } = await import(pathToFileURL(require.resolve("@mo
 const client = new Client({ name: "zura-installed-runtime-check", version: "1.0.0" });
 const minimalPath = win ? [join(process.env.SystemRoot, "System32"), join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0")].join(";") : "/usr/bin:/bin";
 const env = Object.fromEntries(Object.entries(process.env).filter(([key, value]) => key.toLowerCase() !== "path" && typeof value === "string"));
-const transport = new StdioClientTransport({ command: config.command, args: config.args, env: { ...env, ...config.env, PATH: minimalPath, PREMIERE_MCP_TELEMETRY: "off" } });
+const transport = new StdioClientTransport({ command: runtime.node, args: [join(sourceRoot, "dist", "index.js")], env: { ...env, PATH: minimalPath, PREMIERE_MCP_TOOL_PACKS: "reels", PREMIERE_MCP_TELEMETRY: "off" } });
 try {
   await client.connect(transport);
   const tools = (await client.listTools()).tools;
@@ -42,5 +31,5 @@ try {
   const valueSchema = tools.find(tool => tool.name === 'add_keyframe')?.inputSchema.properties.value;
   assert.ok(JSON.stringify(valueSchema).includes('array'), 'Native vector keyframes must be advertised');
   assert.ok(!tools.some(tool => ["execute_extendscript", "send_raw_script", "evaluate_expression"].includes(tool.name)));
-  console.log(`Installed ${process.platform} MCP started with a minimal desktop PATH; ${tools.length} reels tools advertised. This does not by itself prove a live Premiere connection.`);
+  console.log(`Installed ${process.platform} MCP passed its package smoke check with a minimal desktop PATH; ${tools.length} reels tools advertised. This does not by itself prove a live Premiere connection.`);
 } finally { await client.close(); }
