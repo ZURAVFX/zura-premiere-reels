@@ -1,4 +1,4 @@
-import { readFile, access } from "node:fs/promises";
+import { readFile, access, realpath } from "node:fs/promises";
 import { constants } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, dirname, isAbsolute, resolve } from "node:path";
@@ -14,7 +14,10 @@ export async function configurePluginMcp({ pluginRoot, runtime, codexHome = proc
   const pkg = JSON.parse(await readFile(join(dirname(dirname(runtime.entrypoint)), "package.json"), "utf8"));
   if (pkg.name !== "zura-premiere-mcp") throw new Error("The installed entrypoint is not Zura Premiere MCP.");
   const settings = JSON.parse(await readFile(join(runtime.launcherDirectory, "local-mcp.json"), "utf8"));
-  if (settings.node !== runtime.node || settings.entrypoint !== runtime.entrypoint || settings.env?.PREMIERE_MCP_TOOL_PACKS !== "reels") {
+  const sameFile = async (first, second) => typeof second === "string" &&
+    await realpath(first) === await realpath(second).catch(() => null);
+  if (!(await sameFile(runtime.node, settings.node)) || !(await sameFile(runtime.entrypoint, settings.entrypoint)) ||
+      settings.env?.PREMIERE_MCP_TOOL_PACKS !== "reels") {
     throw new Error("The Premiere connector is not configured for the bundled Reels runtime.");
   }
   const execute = (args, capture = false) => {
