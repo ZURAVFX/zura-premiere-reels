@@ -15,21 +15,23 @@ async function fixture(t) {
   await mkdir(join(plugin, "assets"), { recursive: true });
   await mkdir(join(plugin, ".codex-plugin"));
   await writeFile(join(plugin, ".codex-plugin", "plugin.json"), JSON.stringify({ name: "zura-premiere-reels" }));
-  await writeFile(join(plugin, ".mcp.json"), JSON.stringify({ mcpServers: { "zura-premiere-mcp": { title: "Zura", command: "zura-premiere-mcp", env: { EXISTING: "preserve" } }, other: { command: "unchanged" } } }));
   const bytes = Buffer.from("fixture ZIP bytes; native extraction is separately tested in macOS CI");
   const hash = createHash("sha256").update(bytes).digest("hex");
   const manifest = { source_repository: "https://github.com/ZURAVFX/zura-premiere-mcp", source_commit: "a".repeat(40), source_package_version: "1.23.0", bundled_source_sha256: hash, bundled_source_bytes: bytes.length };
   await writeFile(join(plugin, "assets", "zura-premiere-mcp-source.zip"), bytes);
   await writeFile(join(plugin, "assets", "zura-premiere-mcp-source.manifest.json"), JSON.stringify(manifest));
   const source = join(root, "Library", "Application Support", "Adobe", "ZuraPremiereReelsMCP", `plugin-source-${hash.slice(0, 16)}`);
+  const runtime = { node: process.execPath, entrypoint: join(source, "dist", "http-server.js"), launcherDirectory: join(root, "mcp") };
   const install = async () => {
+    await mkdir(runtime.launcherDirectory);
     await mkdir(join(source, "scripts"), { recursive: true });
     await mkdir(join(source, "dist"), { recursive: true });
     await writeFile(join(source, "package.json"), JSON.stringify({ name: "zura-premiere-mcp", version: "1.23.0" }));
     await writeFile(join(source, "scripts", "install-zura-premiere-mcp.sh"), "fixture");
-    await writeFile(join(source, "dist", "index.js"), "fixture");
+    await writeFile(runtime.entrypoint, "fixture");
+    await writeFile(join(runtime.launcherDirectory, "local-mcp.json"), JSON.stringify({ ...runtime, port: 32752, env: { PREMIERE_MCP_TOOL_PACKS: "reels" } }));
   };
-  return { root, plugin, source, manifest, install, runtime: { node: process.execPath, entrypoint: join(source, "dist", "index.js") } };
+  return { root, plugin, source, manifest, install, runtime };
 }
 
 test("validates bundle repository, SHA, size and commit before extraction", async t => {
@@ -69,72 +71,45 @@ test("Windows dispatch remains native PowerShell and other platforms fail clearl
   await assert.rejects(setupPlugin({ platform: "linux", run: () => assert.fail("must not run") }), /Windows and macOS only/);
 });
 
-function mcpFixture(runtime, { mismatch = false, failed = false } = {}) {
+function mcpFixture({ legacy = false, failed = false } = {}) {
   const calls = [];
   const run = (command, args, options) => {
     calls.push({ command, args, options });
-    return { status: failed ? 1 : 0, stdout: JSON.stringify([{ name: "zura-premiere-mcp", enabled: true, transport: { type: "stdio", command: mismatch ? "node" : runtime.node, args: [runtime.entrypoint], env: { PREMIERE_MCP_TOOL_PACKS: "reels" } } }]) };
+    const transport = legacy
+      ? { type: "stdio", command: "node" }
+      : { type: "streamable_http", url: "http://127.0.0.1:32752/mcp", http_headers_helper: "private header helper" };
+    return { status: failed ? 1 : 0, stdout: JSON.stringify([{ name: "zura-premiere-mcp", enabled: true, transport }]) };
   };
-  const invocation = call => process.platform === "win32" ? Buffer.from(call.args.at(-1), "base64").toString("utf16le") : call.args.join(" ");
-  return { calls, run, invocation };
+  return { calls, run };
 }
 
-test("registers and verifies the effective absolute runtime without rewriting plugin caches", async t => {
+test("verifies the shared endpoint without a second registration", async t => {
   const f = await fixture(t);
   await f.install();
-  const mcp = mcpFixture(f.runtime);
-  const original = await readFile(join(f.plugin, ".mcp.json"), "utf8");
-  const result = await configurePluginMcp({ pluginRoot: f.plugin, runtime: f.runtime, codexHome: join(f.root, "empty Codex"), run: mcp.run });
-  const config = JSON.parse(await readFile(join(f.plugin, ".mcp.json"), "utf8"));
-  assert.deepEqual(result, f.runtime);
-  assert.equal(await readFile(join(f.plugin, ".mcp.json"), "utf8"), original);
-  assert.ok(mcp.invocation(mcp.calls[0]).includes("EXISTING=preserve"));
-  assert.ok(mcp.invocation(mcp.calls[0]).includes("PREMIERE_MCP_TOOL_PACKS=reels"));
-  assert.equal(mcp.calls[1].options.encoding, "utf8");
-  assert.equal(mcp.calls[0].options.env.CODEX_HOME, join(f.root, "empty Codex"));
-  assert.deepEqual(config.mcpServers.other, { command: "unchanged" });
-  await assert.rejects(configurePluginMcp({ pluginRoot: f.plugin, runtime: { node: "node", entrypoint: "server.js" } }), /absolute/);
-});
-
-test("removes only known standalone duplicates, not another MCP or the plugin itself", async t => {
-  const f = await fixture(t);
-  await f.install();
-  const codexHome = join(f.root, "Codex");
-  await mkdir(codexHome);
-  await writeFile(join(codexHome, "config.toml"), '[mcp_servers."premiere-reels"]\ncommand="old"\n[mcp_servers."zura-premiere-mcp"]\ncommand="replace"\n[mcp_servers.unrelated]\ncommand="keep"\n');
-  const mcp = mcpFixture(f.runtime);
-  await configurePluginMcp({ pluginRoot: f.plugin, runtime: f.runtime, codexHome, run: mcp.run });
-  assert.equal(mcp.calls.length, 3);
-  assert.ok(mcp.invocation(mcp.calls[0]).includes("premiere-reels"));
-  assert.equal(mcp.calls.some(call => mcp.invocation(call).includes("unrelated")), false);
-});
-
-test("failed registration or stale effective configuration never reports success", async t => {
-  const f = await fixture(t);
-  await f.install();
-  await assert.rejects(configurePluginMcp({ pluginRoot: f.plugin, runtime: f.runtime, codexHome: f.root, run: mcpFixture(f.runtime, { failed: true }).run }), /failed/);
-  await assert.rejects(configurePluginMcp({ pluginRoot: f.plugin, runtime: f.runtime, codexHome: f.root, run: mcpFixture(f.runtime, { mismatch: true }).run }), /Setup is not complete/);
-});
-
-test("real official CLI resolves one runtime across repeated setup with spaced paths", { skip: process.env.ZURA_TEST_REAL_CODEX !== "1" }, async t => {
-  const f = await fixture(t);
-  await f.install();
+  const mcp = mcpFixture();
   const codexHome = join(f.root, "isolated Codex");
-  await mkdir(codexHome);
-  await writeFile(join(codexHome, "config.toml"), '[mcp_servers.unrelated]\ncommand="keep"\n');
   for (let attempt = 0; attempt < 2; attempt++) {
-    assert.deepEqual(await configurePluginMcp({ pluginRoot: f.plugin, runtime: f.runtime, codexHome }), f.runtime);
+    assert.deepEqual(await configurePluginMcp({ pluginRoot: f.plugin, runtime: f.runtime, codexHome, run: mcp.run }), f.runtime);
   }
-  assert.ok((await readFile(join(codexHome, "config.toml"), "utf8")).includes('command = "keep"'));
-  assert.deepEqual(await configurePluginMcp({ pluginRoot: f.plugin, runtime: f.runtime, codexHome: join(f.root, "fresh Codex") }), f.runtime);
+  assert.equal(mcp.calls.length, 2);
+  assert.ok(mcp.calls.every(call => call.options.env.CODEX_HOME === codexHome));
+  assert.ok(mcp.calls.every(call => call.options.encoding === "utf8"));
+});
+
+test("rejects an old stdio registration or a CLI failure", async t => {
+  const f = await fixture(t);
+  await f.install();
+  await assert.rejects(configurePluginMcp({ pluginRoot: f.plugin, runtime: f.runtime, codexHome: f.root, run: mcpFixture({ failed: true }).run }), /failed/);
+  await assert.rejects(configurePluginMcp({ pluginRoot: f.plugin, runtime: f.runtime, codexHome: f.root, run: mcpFixture({ legacy: true }).run }), /Setup is not complete/);
 });
 
 test("reads the macOS runtime independently of Windows environment variables", async t => {
   const f = await fixture(t);
   const directory = join(f.root, "Library", "Application Support", "Adobe", "ZuraPremiereMCP");
   await mkdir(directory, { recursive: true });
-  await writeFile(join(directory, "runtime.json"), JSON.stringify(f.runtime));
-  assert.deepEqual(await readInstalledRuntime("darwin", f.root, undefined), f.runtime);
+  const { launcherDirectory, ...runtime } = f.runtime;
+  await writeFile(join(directory, "runtime.json"), JSON.stringify(runtime));
+  assert.deepEqual(await readInstalledRuntime("darwin", f.root, undefined), { ...runtime, launcherDirectory: join(directory, "mcp") });
 });
 
 function bootstrapFixture({ signedOut = false, denied = false, unsupported = false, configured = true, installed = true, legacy = false, setupFails = false } = {}) {

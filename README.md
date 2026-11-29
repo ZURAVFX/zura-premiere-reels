@@ -1,5 +1,7 @@
 # Zura Premiere Reels
 
+Reels setup shares the Premiere-owned MCP endpoint with the standalone tool. Open Premiere before using Reels in Codex. After updating from an older version, restart Codex once to close its old tool sessions.
+
 A Codex plugin for editing local footage in Adobe Premiere Pro. Choose strong moments, create vertical reels and other deliverables, add captions, and keep the edit in Premiere.
 
 **Public download and installation. No GitHub account or OA Motion membership is required.**
@@ -73,8 +75,8 @@ This is the current Reels channel: `zura-premiere-reels@zura-vfx-reels`. The pri
 
 ## Release details
 
-- Plugin: **1.10.2**.
-- Bundled [Zura Premiere MCP](https://github.com/ZURAVFX/zura-premiere-mcp): **1.28.1**.
+- Plugin: **1.10.3**.
+- Bundled [Zura Premiere MCP](https://github.com/ZURAVFX/zura-premiere-mcp): **1.28.2**.
 - The pinned source commit, archive size and SHA-256 are recorded in the [bundle manifest](plugin/assets/zura-premiere-mcp-source.manifest.json).
 - The plugin metadata declares the MIT licence. The bundled MCP carries its own licence and upstream notices inside its archive.
 

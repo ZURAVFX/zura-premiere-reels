@@ -1,7 +1,7 @@
 {
   "source_repository": "https://github.com/ZURAVFX/zura-premiere-mcp",
-  "source_commit": "e3775e5ddb03dd30501fc27e7bbbb334591e8d3e",
-  "source_package_version": "1.28.1",
-  "bundled_source_sha256": "b5b521def1b73a5c96dd996b38ca11cb6e5db3ead80f16292930d7ce5cf638c1",
-  "bundled_source_bytes": 2219080
+  "source_commit": "428674ee3a99c15c898e94b71335c077e086f01e",
+  "source_package_version": "1.28.2",
+  "bundled_source_sha256": "b4b0fc146f2b454d8185bacb14745f94035dcec214b42acd44561223c6c6a7ef",
+  "bundled_source_bytes": 2224024
 }
